@@ -5,8 +5,16 @@ import { TopicFocusIllustration } from "@/components/home/topic-focus-illustrati
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { GridPattern } from "@/components/ui/grid-pattern";
+import { featureFlags } from "@/lib/feature-flags";
 import type { Metadata } from "next";
-import { ArrowRight, Check, Command } from "lucide-react";
+import {
+  ArrowRight,
+  ChartColumnIncreasing,
+  Check,
+  ChevronRight,
+  Command,
+  MessageSquareText,
+} from "lucide-react";
 import Image from "next/image";
 
 export const metadata: Metadata = {
@@ -29,6 +37,21 @@ const popularTopics = [
     "TCP/IP Models",
     "/subjects/computer-networks?topic=osi-and-tcp-ip-models#reading-preview-note",
   ],
+];
+
+const practiceLinks = [
+  {
+    label: "AI interview practice",
+    href: "/ai-practice",
+    icon: MessageSquareText,
+    available: featureFlags.aiPractice,
+  },
+  {
+    label: "Algorithm visualizations",
+    href: "/dsa/visualizations",
+    icon: ChartColumnIncreasing,
+    available: true,
+  },
 ];
 
 const subjects = [
@@ -74,7 +97,7 @@ export default function HomePage() {
       <SiteHeader />
 
       <main id="homepage-preview-main">
-        <section className="relative isolate flex items-start overflow-hidden border-b border-black/[0.08] px-5 py-9 dark:border-white/[0.09] sm:px-6 sm:py-16 lg:min-h-[calc(100dvh-68px)] lg:items-center lg:px-8 lg:py-16">
+        <section className="relative isolate flex items-start overflow-hidden border-b border-black/[0.08] px-5 py-9 dark:border-white/[0.09] sm:px-6 sm:py-16 lg:min-h-[calc(100dvh-148px)] lg:items-center lg:px-8 lg:py-16">
           <GridPattern
             width={58}
             height={58}
@@ -147,7 +170,7 @@ export default function HomePage() {
                 </TrackedLink>
               </div>
 
-              <div className="-mx-5 mt-5 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:mt-7 sm:overflow-visible sm:px-0 sm:pb-0">
+              <div className="-mx-5 mt-5 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:mt-6 sm:overflow-visible sm:px-0 sm:pb-0">
                 <div className="flex w-max items-center gap-2 text-xs text-[#606060] sm:w-auto sm:flex-wrap sm:text-[13px]">
                   <span className="mr-1 shrink-0 font-medium text-[#151515] dark:text-[#f3f3f1]">
                     Popular
@@ -174,6 +197,42 @@ export default function HomePage() {
             <PreparationLoopImage />
           </div>
         </section>
+
+        <nav
+          aria-label="Practice tools"
+          className="border-b border-black/[0.08] px-5 dark:border-white/[0.09] sm:px-6 lg:px-8"
+        >
+          <div className="mx-auto flex max-w-[1240px] flex-col divide-y divide-black/[0.08] dark:divide-white/[0.09] sm:flex-row sm:divide-x sm:divide-y-0">
+            {practiceLinks
+              .filter(({ available }) => available)
+              .map(({ label, href, icon: Icon }) => (
+                <TrackedLink
+                  key={href}
+                  href={href}
+                  eventParameters={{
+                    link_text: label,
+                    destination: href,
+                    ui_location: "homepage_practice_links",
+                  }}
+                  className="group flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-sm px-1 text-[13px] font-medium transition-colors hover:bg-black/[0.025] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-black/40 dark:hover:bg-white/[0.035] dark:focus-visible:ring-white/50 sm:min-h-20 sm:px-5"
+                >
+                  <span className="grid size-8 shrink-0 place-items-center rounded-[8px] border border-black/[0.1] bg-black/[0.02] text-[#606060] dark:border-white/[0.12] dark:bg-white/[0.035] dark:text-[#b3b3b3]">
+                    <Icon
+                      className="size-4"
+                      strokeWidth={1.7}
+                      aria-hidden="true"
+                    />
+                  </span>
+                  <span>{label}</span>
+                  <ChevronRight
+                    className="ml-auto size-4 shrink-0 text-[#777] group-hover:text-inherit dark:text-[#a8a8a8]"
+                    strokeWidth={1.7}
+                    aria-hidden="true"
+                  />
+                </TrackedLink>
+              ))}
+          </div>
+        </nav>
 
         <section
           id="preview-curriculum"
