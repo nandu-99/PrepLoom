@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  visualizationCodePanelClassName,
+  visualizationPanelsClassName,
+} from "./visualization-panel-styles";
 import { narrationNumbers } from "@/lib/narration-numbers";
 
 import {
@@ -127,16 +131,24 @@ export function BinarySearchVisualizer() {
   };
 
   useEffect(() => {
-    if (probe === null) return;
     const stage = stageRef.current;
-    if (!stage) return;
-    const cell = stage.querySelector<HTMLElement>(`[data-index="${probe}"]`);
-    if (cell)
-      stage.scrollTo({
-        left: cell.offsetLeft - stage.clientWidth / 2 + cell.offsetWidth / 2,
-        behavior: reducedMotion ? "instant" : "smooth",
-      });
-  }, [probe, reducedMotion]);
+    const board = stage?.firstElementChild;
+    if (!stage || !(board instanceof HTMLElement)) return;
+
+    const revealProbe = () => {
+      stage.scrollLeft =
+        probe === null
+          ? 0
+          : board.offsetLeft +
+            ((probe + 0.5) / values.length) * board.clientWidth -
+            stage.clientWidth / 2;
+    };
+
+    const observer = new ResizeObserver(revealProbe);
+    observer.observe(stage);
+    observer.observe(board);
+    return () => observer.disconnect();
+  }, [probe, values.length]);
 
   useEffect(() => {
     if (!playing && !(narration && manualNarration)) return;
@@ -266,7 +278,7 @@ export function BinarySearchVisualizer() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className={visualizationPanelsClassName}>
       <div className="grid min-w-0 gap-5">
         <details className="rounded-xl border border-black/10 bg-white/60 dark:border-white/10 dark:bg-[#111]">
           <summary className="cursor-pointer rounded-xl px-5 py-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2">
@@ -408,208 +420,207 @@ export function BinarySearchVisualizer() {
                 </p>
               )}
             </div>
-            <div
-              ref={stageRef}
-              className="relative mt-3 overflow-x-auto rounded-xl bg-neutral-50 dark:bg-neutral-950"
-              tabIndex={0}
-              aria-label="Animated array and search pointers; scroll horizontally for more values"
-            >
+            <div className="relative mt-3 rounded-xl bg-neutral-50 dark:bg-neutral-950">
               <div
-                className="relative mx-auto h-[280px]"
-                style={{
-                  minWidth: Math.max(620, values.length * 66),
-                  width: "100%",
-                }}
+                ref={stageRef}
+                className="relative min-w-0 overflow-x-auto rounded-xl [overflow-anchor:none] focus-visible:outline-2 focus-visible:outline-offset-2"
+                tabIndex={0}
+                aria-label="Animated array and search pointers; scroll horizontally for more values"
               >
                 <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 top-[144px] border-t border-dashed border-neutral-300 dark:border-neutral-800"
-                />
-                <motion.div
-                  aria-hidden="true"
-                  initial={false}
-                  animate={{
-                    left: `${(rangeStep.low / values.length) * 100}%`,
-                    width: `${(remaining / values.length) * 100}%`,
-                    opacity: remaining ? 1 : 0,
-                  }}
-                  transition={travel}
-                  className="absolute top-[71px] h-[116px] rounded-xl border border-neutral-400/60 bg-neutral-200/50 dark:border-neutral-600 dark:bg-neutral-800/50"
-                />
-                <div
-                  className="absolute inset-x-0 top-[96px] grid"
-                  style={{
-                    gridTemplateColumns: `repeat(${values.length}, minmax(0, 1fr))`,
-                  }}
+                  className="relative mx-2 h-[280px]"
+                  style={{ minWidth: values.length * 46 }}
                 >
-                  {values.map((value, index) => {
-                    const active =
-                      index >= rangeStep.low && index <= rangeStep.high;
-                    const middle = inspecting && index === step.mid;
-                    const rejecting =
-                      step.status === "compare" &&
-                      step.mid !== null &&
-                      values[step.mid] !== target &&
-                      active &&
-                      (values[step.mid] < target
-                        ? index <= step.mid
-                        : index >= step.mid);
-                    return (
-                      <div
-                        key={index}
-                        data-index={index}
-                        className="relative text-center"
-                      >
-                        <motion.div
-                          initial={false}
-                          animate={{
-                            opacity: active ? 1 : 0.22,
-                            y: !active ? 32 : middle ? -10 : 0,
-                            scale: middle ? 1.08 : active ? 1 : 0.88,
-                          }}
-                          transition={travel}
-                          className={`relative mx-auto flex h-14 w-[52px] items-center justify-center rounded-xl border font-mono text-lg font-medium shadow-sm ${rejecting ? "outline-2 outline-dashed outline-offset-4 outline-neutral-400 " : ""}${middle ? "border-neutral-900 bg-neutral-900 text-white shadow-lg dark:border-neutral-100 dark:bg-neutral-100 dark:text-black" : "border-neutral-300 bg-white dark:border-neutral-600 dark:bg-neutral-900"}`}
-                          aria-label={`Index ${index}, value ${value}${middle ? ", middle" : ""}${!active ? ", discarded" : ""}`}
-                        >
-                          {value}
-                          {step.status === "found" && middle && (
-                            <motion.span
-                              initial={{
-                                scale: reducedMotion ? 1 : 0.8,
-                                opacity: 0,
-                              }}
-                              animate={{ scale: 1.18, opacity: 1 }}
-                              transition={travel}
-                              className="absolute inset-0 rounded-xl border-2 border-neutral-500 dark:border-neutral-300"
-                            />
-                          )}
-                        </motion.div>
-                        <motion.span
-                          initial={false}
-                          animate={{
-                            y: !active ? 32 : 0,
-                            opacity: active ? 1 : 0.35,
-                          }}
-                          transition={travel}
-                          className="absolute inset-x-0 top-[66px] font-mono text-xs text-neutral-500 dark:text-neutral-400"
-                        >
-                          i: {index}
-                          {!active && (
-                            <span className="block text-[10px]">Skipped</span>
-                          )}
-                        </motion.span>
-                      </div>
-                    );
-                  })}
-                </div>
-                <motion.div
-                  aria-hidden="true"
-                  initial={false}
-                  animate={{
-                    left: `${(((probe ?? 0) + 0.5) / values.length) * 100}%`,
-                    opacity:
-                      probe === null || remaining === 0
-                        ? 0
-                        : step.status === "narrow"
-                          ? 0.45
-                          : 1,
-                  }}
-                  transition={travel}
-                  className="absolute top-5 flex -translate-x-1/2 flex-col items-center"
-                >
-                  <span
-                    style={{
-                      transform:
-                        probe === 0 && values.length > 1
-                          ? "translateX(35%)"
-                          : probe === values.length - 1 && values.length > 1
-                            ? "translateX(-35%)"
-                            : undefined,
-                    }}
-                    className="whitespace-nowrap rounded-lg bg-neutral-900 px-3 py-2 font-mono text-xs text-white dark:bg-neutral-100 dark:text-black"
-                  >
-                    {step.status === "found"
-                      ? "FOUND AT INDEX"
-                      : step.status === "narrow"
-                        ? "CHECKED INDEX"
-                        : "MID INDEX"}{" "}
-                    · {probe ?? ""}
-                  </span>
-                  <span className="h-6 w-px bg-neutral-900 dark:bg-neutral-100" />
-                  <span className="text-xs leading-none">▼</span>
-                </motion.div>
-                {step.status === "compare" && step.mid !== null && (
-                  <div className="absolute inset-x-2 bottom-0 text-center text-xs font-medium">
-                    {values[step.mid]}{" "}
-                    {values[step.mid] === target
-                      ? "="
-                      : values[step.mid] < target
-                        ? "<"
-                        : ">"}{" "}
-                    {target} →{" "}
-                    {values[step.mid] === target
-                      ? "match — return this position"
-                      : values[step.mid] < target
-                        ? `${values[step.mid]} and everything left are too small → look right`
-                        : `${values[step.mid]} and everything right are too big → look left`}
-                  </div>
-                )}
-                {(["low", "high"] as const).map((name) => (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-[144px] border-t border-dashed border-neutral-300 dark:border-neutral-800"
+                  />
                   <motion.div
-                    key={name}
                     aria-hidden="true"
                     initial={false}
                     animate={{
-                      left: `${Math.max(0, Math.min(100, ((rangeStep[name] + 0.5) / values.length) * 100))}%`,
-                      opacity: 1,
+                      left: `${(rangeStep.low / values.length) * 100}%`,
+                      width: `${(remaining / values.length) * 100}%`,
+                      opacity: remaining ? 1 : 0,
                     }}
                     transition={travel}
-                    className={`absolute flex -translate-x-1/2 flex-col items-center ${name === "low" ? "top-[191px]" : "top-[231px]"}`}
+                    className="absolute top-[71px] h-[116px] rounded-xl border border-neutral-400/60 bg-neutral-200/50 dark:border-neutral-600 dark:bg-neutral-800/50"
+                  />
+                  <div
+                    className="absolute inset-x-0 top-[96px] grid"
+                    style={{
+                      gridTemplateColumns: `repeat(${values.length}, minmax(0, 1fr))`,
+                    }}
                   >
-                    <span className="text-[10px] leading-none">▲</span>
+                    {values.map((value, index) => {
+                      const active =
+                        index >= rangeStep.low && index <= rangeStep.high;
+                      const middle = inspecting && index === step.mid;
+                      const rejecting =
+                        step.status === "compare" &&
+                        step.mid !== null &&
+                        values[step.mid] !== target &&
+                        active &&
+                        (values[step.mid] < target
+                          ? index <= step.mid
+                          : index >= step.mid);
+                      return (
+                        <div
+                          key={index}
+                          data-index={index}
+                          className="relative text-center"
+                        >
+                          <motion.div
+                            initial={false}
+                            animate={{
+                              opacity: active ? 1 : 0.22,
+                              y: !active ? 32 : middle ? -10 : 0,
+                              scale: middle ? 1.08 : active ? 1 : 0.88,
+                            }}
+                            transition={travel}
+                            className={`relative mx-auto flex h-14 w-[82%] max-w-[52px] items-center justify-center rounded-xl border font-mono text-sm font-medium shadow-sm ${rejecting ? "outline-2 outline-dashed outline-offset-4 outline-neutral-400 " : ""}${middle ? "border-neutral-900 bg-neutral-900 text-white shadow-lg dark:border-neutral-100 dark:bg-neutral-100 dark:text-black" : "border-neutral-300 bg-white dark:border-neutral-600 dark:bg-neutral-900"}`}
+                            aria-label={`Index ${index}, value ${value}${middle ? ", middle" : ""}${!active ? ", discarded" : ""}`}
+                          >
+                            {value}
+                            {step.status === "found" && middle && (
+                              <motion.span
+                                initial={{
+                                  scale: reducedMotion ? 1 : 0.8,
+                                  opacity: 0,
+                                }}
+                                animate={{ scale: 1.18, opacity: 1 }}
+                                transition={travel}
+                                className="absolute inset-0 rounded-xl border-2 border-neutral-500 dark:border-neutral-300"
+                              />
+                            )}
+                          </motion.div>
+                          <motion.span
+                            initial={false}
+                            animate={{
+                              y: !active ? 32 : 0,
+                              opacity: active ? 1 : 0.35,
+                            }}
+                            transition={travel}
+                            className="absolute inset-x-0 top-[66px] font-mono text-xs text-neutral-500 dark:text-neutral-400"
+                          >
+                            i: {index}
+                            {!active && (
+                              <span className="block text-[10px]">Skipped</span>
+                            )}
+                          </motion.span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <motion.div
+                    aria-hidden="true"
+                    initial={false}
+                    animate={{
+                      left: `${(((probe ?? 0) + 0.5) / values.length) * 100}%`,
+                      opacity:
+                        probe === null || remaining === 0
+                          ? 0
+                          : step.status === "narrow"
+                            ? 0.45
+                            : 1,
+                    }}
+                    transition={travel}
+                    className="absolute top-5 flex w-3 -translate-x-1/2 flex-col items-center"
+                  >
                     <span
                       style={{
                         transform:
-                          rangeStep[name] <= 0
-                            ? "translateX(40%)"
-                            : rangeStep[name] >= values.length - 1
-                              ? "translateX(-40%)"
+                          probe !== null && probe <= 1 && values.length > 2
+                            ? "translateX(35%)"
+                            : probe !== null &&
+                                probe >= values.length - 2 &&
+                                values.length > 2
+                              ? "translateX(-35%)"
                               : undefined,
                       }}
-                      className="whitespace-nowrap rounded-md border border-neutral-300 bg-white px-2 py-1 font-mono text-xs dark:border-neutral-700 dark:bg-neutral-900"
+                      className="whitespace-nowrap rounded-lg bg-neutral-900 px-3 py-2 font-mono text-xs text-white dark:bg-neutral-100 dark:text-black"
                     >
-                      {name} {rangeStep[name]}
-                      {step.status === "ready"
-                        ? name === "low"
-                          ? " · first possible position"
-                          : " · last possible position"
-                        : ""}
-                      {rangeStep[name] < 0 || rangeStep[name] >= values.length
-                        ? " (outside array)"
-                        : ""}
+                      {step.status === "found"
+                        ? "FOUND AT INDEX"
+                        : step.status === "narrow"
+                          ? "CHECKED INDEX"
+                          : "MID INDEX"}{" "}
+                      · {probe ?? ""}
                     </span>
+                    <span className="h-6 w-px bg-neutral-900 dark:bg-neutral-100" />
+                    <span className="text-xs leading-none">▼</span>
                   </motion.div>
-                ))}
-                {remaining === 0 && (
-                  <div
-                    className="absolute inset-x-4 top-5 text-center"
-                    role="status"
-                  >
-                    <p className="font-mono text-lg font-semibold">
-                      low ({step.low}) &gt; high ({step.high})
-                    </p>
-                    <p className="mt-1 text-sm">
-                      No possible indices remain
-                      {step.status === "missing" ? " · return -1" : ""}
-                    </p>
-                  </div>
-                )}
-                {step.status === "ready" && (
-                  <span className="absolute inset-x-0 top-10 text-center text-xs text-neutral-500 dark:text-neutral-400">
-                    Use Next to choose the middle · positions start at 0
-                  </span>
-                )}
+                  {(["low", "high"] as const).map((name) => (
+                    <motion.div
+                      key={name}
+                      aria-hidden="true"
+                      initial={false}
+                      animate={{
+                        left: `${Math.max(0, Math.min(100, ((rangeStep[name] + 0.5) / values.length) * 100))}%`,
+                        opacity: 1,
+                      }}
+                      transition={travel}
+                      className={`absolute flex w-3 -translate-x-1/2 flex-col items-center ${name === "low" ? "top-[191px]" : "top-[231px]"}`}
+                    >
+                      <span className="text-[10px] leading-none">▲</span>
+                      <span
+                        style={{
+                          transform:
+                            rangeStep[name] < 0 ||
+                            (rangeStep[name] === 0 && values.length > 1)
+                              ? "translateX(50%)"
+                              : rangeStep[name] >= values.length ||
+                                  (rangeStep[name] === values.length - 1 &&
+                                    values.length > 1)
+                                ? "translateX(-50%)"
+                                : undefined,
+                        }}
+                        className="whitespace-nowrap rounded-md border border-neutral-300 bg-white px-2 py-1 font-mono text-xs dark:border-neutral-700 dark:bg-neutral-900"
+                      >
+                        {name} {rangeStep[name]}
+                        {rangeStep[name] < 0 || rangeStep[name] >= values.length
+                          ? " (outside array)"
+                          : ""}
+                      </span>
+                    </motion.div>
+                  ))}
+                </div>
               </div>
+              {step.status === "compare" && step.mid !== null && (
+                <div className="px-2 pb-2 text-center text-xs font-medium">
+                  {values[step.mid]}{" "}
+                  {values[step.mid] === target
+                    ? "="
+                    : values[step.mid] < target
+                      ? "<"
+                      : ">"}{" "}
+                  {target} →{" "}
+                  {values[step.mid] === target
+                    ? "match — return this position"
+                    : values[step.mid] < target
+                      ? `${values[step.mid]} and everything left are too small → look right`
+                      : `${values[step.mid]} and everything right are too big → look left`}
+                </div>
+              )}
+              {remaining === 0 && (
+                <div
+                  className="pointer-events-none absolute inset-x-4 top-5 text-center"
+                  role="status"
+                >
+                  <p className="font-mono text-lg font-semibold">
+                    low ({step.low}) &gt; high ({step.high})
+                  </p>
+                  <p className="mt-1 text-sm">
+                    No possible indices remain
+                    {step.status === "missing" ? " · return -1" : ""}
+                  </p>
+                </div>
+              )}
+              {step.status === "ready" && (
+                <span className="pointer-events-none absolute inset-x-2 top-10 text-center text-xs text-neutral-500 dark:text-neutral-400">
+                  Use Next to choose the middle · positions start at 0
+                </span>
+              )}
             </div>
           </div>
           <div className="border-t border-black/10 bg-black/[0.02] px-3 py-3 sm:px-5 dark:border-white/10 dark:bg-white/[0.02]">
@@ -742,64 +753,57 @@ export function BinarySearchVisualizer() {
             </p>
           )}
         </section>
-
-        <section
-          aria-label="Synchronized Python code"
-          className="min-w-0 rounded-xl border border-black/10 bg-white dark:border-white/10 dark:bg-[#111]"
-        >
-          <div className="flex items-center justify-between border-b border-black/10 px-5 py-4 dark:border-white/10">
-            <h2 className="text-sm font-medium">Follow the logic</h2>
-            <span className="font-mono text-xs text-neutral-600 dark:text-neutral-400">
-              Python
-            </span>
-          </div>
-          <div
-            className="overflow-x-auto py-5"
-            tabIndex={0}
-            aria-label="Binary search source code"
-          >
-            <pre className="min-w-max text-[11px] leading-8">
-              <code>
-                {code.map((line, index) => (
-                  <span
-                    key={line}
-                    aria-current={step.line === index + 1 ? "step" : undefined}
-                    className={`block border-l-2 pr-5 ${step.line === index + 1 ? "border-neutral-700 bg-neutral-50 text-neutral-900 dark:border-neutral-400 dark:bg-neutral-950/50 dark:text-neutral-300" : "border-transparent text-neutral-700 dark:text-neutral-300"}`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="inline-block w-10 select-none pr-3 text-right text-neutral-500 dark:text-neutral-400"
-                    >
-                      {index + 1}
-                    </span>
-                    {line}
-                  </span>
-                ))}
-              </code>
-            </pre>
-          </div>
-          <div className="mx-5 border-t border-black/10 py-5 dark:border-white/10">
-            <h3 className="text-xs font-semibold">
-              Keep this invariant in mind
-            </h3>
-            <p className="mt-2 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
-              If the target exists, it is always between{" "}
-              <code className="text-neutral-800 dark:text-neutral-400">
-                low
-              </code>{" "}
-              and{" "}
-              <code className="text-neutral-800 dark:text-neutral-400">
-                high
-              </code>
-              , inclusive.
-            </p>
-            <p className="mt-4 text-xs leading-6 text-neutral-600 dark:text-neutral-400">
-              Use Next step to go at your own pace. Try a missing target to see
-              why the loop stops.
-            </p>
-          </div>
-        </section>
       </div>
+      <section
+        aria-label="Synchronized Python code"
+        className={visualizationCodePanelClassName}
+      >
+        <div className="flex items-center justify-between border-b border-black/10 px-5 py-4 dark:border-white/10">
+          <h2 className="text-sm font-medium">Follow the logic</h2>
+          <span className="font-mono text-xs text-neutral-600 dark:text-neutral-400">
+            Python
+          </span>
+        </div>
+        <div
+          className="overflow-x-auto py-5"
+          tabIndex={0}
+          aria-label="Binary search source code"
+        >
+          <pre className="min-w-max text-[11px] leading-8">
+            <code>
+              {code.map((line, index) => (
+                <span
+                  key={line}
+                  aria-current={step.line === index + 1 ? "step" : undefined}
+                  className={`block border-l-2 pr-5 ${step.line === index + 1 ? "border-neutral-700 bg-neutral-50 text-neutral-900 dark:border-neutral-400 dark:bg-neutral-950/50 dark:text-neutral-300" : "border-transparent text-neutral-700 dark:text-neutral-300"}`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="inline-block w-10 select-none pr-3 text-right text-neutral-500 dark:text-neutral-400"
+                  >
+                    {index + 1}
+                  </span>
+                  {line}
+                </span>
+              ))}
+            </code>
+          </pre>
+        </div>
+        <div className="mx-5 border-t border-black/10 py-5 dark:border-white/10">
+          <h3 className="text-xs font-semibold">Keep this invariant in mind</h3>
+          <p className="mt-2 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+            If the target exists, it is always between{" "}
+            <code className="text-neutral-800 dark:text-neutral-400">low</code>{" "}
+            and{" "}
+            <code className="text-neutral-800 dark:text-neutral-400">high</code>
+            , inclusive.
+          </p>
+          <p className="mt-4 text-xs leading-6 text-neutral-600 dark:text-neutral-400">
+            Use Next step to go at your own pace. Try a missing target to see
+            why the loop stops.
+          </p>
+        </div>
+      </section>
     </div>
   );
 }

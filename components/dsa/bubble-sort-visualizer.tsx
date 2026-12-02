@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  visualizationCodePanelClassName,
+  visualizationPanelsClassName,
+} from "./visualization-panel-styles";
 import { narrationNumbers } from "@/lib/narration-numbers";
 
 import {
@@ -206,362 +210,367 @@ export function BubbleSortVisualizer({
   }
 
   return (
-    <div className="space-y-5">
-      <details className="rounded-xl border border-black/10 bg-white/60 dark:border-white/10 dark:bg-[#111]">
-        <summary className="cursor-pointer rounded-xl px-5 py-3 text-sm font-medium">
-          Customize input
-        </summary>
-        <form
-          className="border-t border-black/10 p-4 dark:border-white/10"
-          onSubmit={(event) => {
-            event.preventDefault();
-            try {
-              load(parseBubbleInput(draft));
-            } catch (cause) {
-              setError(
-                cause instanceof Error ? cause.message : "Check your numbers.",
-              );
-            }
-          }}
-        >
-          <div className="flex flex-wrap items-end gap-3">
-            <label
-              htmlFor="bubble-input"
-              className="min-w-0 flex-1 text-xs font-medium"
-            >
-              Numbers to sort · up to 12
-              <input
-                id="bubble-input"
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                aria-describedby={error ? "bubble-input-error" : undefined}
-                className="mt-2 h-11 w-full min-w-52 rounded-lg border border-black/20 bg-white px-3 font-mono text-sm focus:outline-2 dark:border-white/20 dark:bg-neutral-900"
-              />
-            </label>
-            <button type="submit" className={button}>
-              Apply input
-            </button>
-          </div>
-          {error && (
-            <p
-              id="bubble-input-error"
-              role="alert"
-              className="mt-2 text-sm text-red-700 dark:text-red-400"
-            >
-              {error}
-            </p>
-          )}
-          <label className="mt-3 flex items-center gap-2 text-xs">
-            <input
-              type="checkbox"
-              checked={showIdentity}
-              onChange={(event) => setShowIdentity(event.target.checked)}
-            />
-            Show original positions to track equal values
-          </label>
-          <div className="mt-3 flex flex-wrap gap-3 text-xs">
-            {[
-              ["Mixed", initial],
-              ["Already sorted", [2, 3, 5, 6, 8]],
-              ["Reverse order", [8, 6, 5, 3, 2]],
-              ["Duplicates", [4, 2, 4, 1]],
-            ].map(([label, input]) => (
-              <button
-                type="button"
-                key={String(label)}
-                className="min-h-9 underline underline-offset-4"
-                onClick={() => load(input as number[])}
+    <div className={visualizationPanelsClassName}>
+      <div className="grid min-w-0 gap-5">
+        <details className="rounded-xl border border-black/10 bg-white/60 dark:border-white/10 dark:bg-[#111]">
+          <summary className="cursor-pointer rounded-xl px-5 py-3 text-sm font-medium">
+            Customize input
+          </summary>
+          <form
+            className="border-t border-black/10 p-4 dark:border-white/10"
+            onSubmit={(event) => {
+              event.preventDefault();
+              try {
+                load(parseBubbleInput(draft));
+              } catch (cause) {
+                setError(
+                  cause instanceof Error
+                    ? cause.message
+                    : "Check your numbers.",
+                );
+              }
+            }}
+          >
+            <div className="flex flex-wrap items-end gap-3">
+              <label
+                htmlFor="bubble-input"
+                className="min-w-0 flex-1 text-xs font-medium"
               >
-                {String(label)}
-              </button>
-            ))}
-          </div>
-        </form>
-      </details>
-      <section
-        aria-label="Bubble sort animation"
-        className="overflow-hidden rounded-xl border border-black/10 bg-white dark:border-white/10 dark:bg-[#111]"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/10 px-5 py-3 dark:border-white/10">
-          <h2 className="text-sm font-semibold">Smallest → biggest</h2>
-          <p className="text-xs text-neutral-600 dark:text-neutral-400">
-            {step.comparisons} comparisons · {step.swaps} swaps · This pass:{" "}
-            {step.passSwaps} swaps
-          </p>
-        </div>
-        <div className="px-4 pt-3">
-          <div
-            className="h-28 overflow-y-auto"
-            aria-live={narration ? "off" : "polite"}
-            aria-atomic="true"
-          >
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">
-              {step.pass ? `Pass ${step.pass} · ` : ""}
-              {phases[step.status]}
-            </p>
-            <h3 className="mt-1 flex items-center gap-2 text-lg font-semibold">
-              {finished && <Check size={18} />}
-              {step.title}
-            </h3>
-            <p className="mt-1 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
-              {caption}
-            </p>
-          </div>
-          <div
-            className="overflow-x-auto rounded-lg bg-neutral-50 dark:bg-neutral-950"
-            tabIndex={0}
-            aria-label="Sorting array; numbers move horizontally when swapped"
-          >
-            <div
-              className="relative h-[255px]"
-              style={{ minWidth: Math.max(360, values.length * 76) }}
-            >
-              <div className="absolute inset-x-2 top-3 text-center text-xs font-medium">
-                {step.pair !== null
-                  ? (() => {
-                      const pair =
-                        step.status === "swap" ? steps[cursor - 1] : step;
-                      const left = pair.items[step.pair].value,
-                        right = pair.items[step.pair + 1].value;
-                      return `${left} ${left > right ? ">" : "≤"} ${right} → ${left > right ? "swap" : "keep this pair"}`;
-                    })()
-                  : step.status === "settled" && step.passSwaps === 0
-                    ? "No swaps in the whole pass → finished"
-                    : "Check two neighbors, then move one position right"}
-              </div>
-              {step.pair !== null && (
-                <div
-                  aria-hidden="true"
-                  className="absolute top-10 h-4 rounded-t border-x border-t border-neutral-500"
-                  style={{
-                    left: `${(step.pair / values.length) * 100}%`,
-                    width: `${(2 / values.length) * 100}%`,
-                  }}
+                Numbers to sort · up to 12
+                <input
+                  id="bubble-input"
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  aria-describedby={error ? "bubble-input-error" : undefined}
+                  className="mt-2 h-11 w-full min-w-52 rounded-lg border border-black/20 bg-white px-3 font-mono text-sm focus:outline-2 dark:border-white/20 dark:bg-neutral-900"
                 />
-              )}
-              {step.sortedFrom < values.length && (
+              </label>
+              <button type="submit" className={button}>
+                Apply input
+              </button>
+            </div>
+            {error && (
+              <p
+                id="bubble-input-error"
+                role="alert"
+                className="mt-2 text-sm text-red-700 dark:text-red-400"
+              >
+                {error}
+              </p>
+            )}
+            <label className="mt-3 flex items-center gap-2 text-xs">
+              <input
+                type="checkbox"
+                checked={showIdentity}
+                onChange={(event) => setShowIdentity(event.target.checked)}
+              />
+              Show original positions to track equal values
+            </label>
+            <div className="mt-3 flex flex-wrap gap-3 text-xs">
+              {[
+                ["Mixed", initial],
+                ["Already sorted", [2, 3, 5, 6, 8]],
+                ["Reverse order", [8, 6, 5, 3, 2]],
+                ["Duplicates", [4, 2, 4, 1]],
+              ].map(([label, input]) => (
+                <button
+                  type="button"
+                  key={String(label)}
+                  className="min-h-9 underline underline-offset-4"
+                  onClick={() => load(input as number[])}
+                >
+                  {String(label)}
+                </button>
+              ))}
+            </div>
+          </form>
+        </details>
+        <section
+          aria-label="Bubble sort animation"
+          className="overflow-hidden rounded-xl border border-black/10 bg-white dark:border-white/10 dark:bg-[#111]"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/10 px-5 py-3 dark:border-white/10">
+            <h2 className="text-sm font-semibold">Smallest → biggest</h2>
+            <p className="text-xs text-neutral-600 dark:text-neutral-400">
+              {step.comparisons} comparisons · {step.swaps} swaps · This pass:{" "}
+              {step.passSwaps} swaps
+            </p>
+          </div>
+          <div className="px-4 pt-3">
+            <div
+              className="h-28 overflow-y-auto"
+              aria-live={narration ? "off" : "polite"}
+              aria-atomic="true"
+            >
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                {step.pass ? `Pass ${step.pass} · ` : ""}
+                {phases[step.status]}
+              </p>
+              <h3 className="mt-1 flex items-center gap-2 text-lg font-semibold">
+                {finished && <Check size={18} />}
+                {step.title}
+              </h3>
+              <p className="mt-1 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+                {caption}
+              </p>
+            </div>
+            <div
+              className="overflow-x-auto rounded-lg bg-neutral-50 dark:bg-neutral-950"
+              tabIndex={0}
+              aria-label="Sorting array; numbers move horizontally when swapped"
+            >
+              <div
+                className="relative h-[255px]"
+                style={{ minWidth: Math.max(360, values.length * 76) }}
+              >
+                <div className="absolute inset-x-2 top-3 text-center text-xs font-medium">
+                  {step.pair !== null
+                    ? (() => {
+                        const pair =
+                          step.status === "swap" ? steps[cursor - 1] : step;
+                        const left = pair.items[step.pair].value,
+                          right = pair.items[step.pair + 1].value;
+                        return `${left} ${left > right ? ">" : "≤"} ${right} → ${left > right ? "swap" : "keep this pair"}`;
+                      })()
+                    : step.status === "settled" && step.passSwaps === 0
+                      ? "No swaps in the whole pass → finished"
+                      : "Check two neighbors, then move one position right"}
+                </div>
+                {step.pair !== null && (
+                  <div
+                    aria-hidden="true"
+                    className="absolute top-10 h-4 rounded-t border-x border-t border-neutral-500"
+                    style={{
+                      left: `${(step.pair / values.length) * 100}%`,
+                      width: `${(2 / values.length) * 100}%`,
+                    }}
+                  />
+                )}
+                {step.sortedFrom < values.length && (
+                  <div
+                    className="absolute bottom-0 h-5 border-t-2 border-neutral-500 text-center text-[10px]"
+                    style={{
+                      left: `${(step.sortedFrom / values.length) * 100}%`,
+                      right: 0,
+                    }}
+                  >
+                    Finished ✓
+                  </div>
+                )}
+                {visibleItems.map((item, index) => {
+                  const active =
+                    step.pair !== null &&
+                    (index === step.pair || index === step.pair + 1);
+                  const sorted = index >= step.sortedFrom;
+                  const height =
+                    55 +
+                    (maximum === minimum
+                      ? 0.5
+                      : (item.value - minimum) / (maximum - minimum)) *
+                      65;
+                  return (
+                    <motion.div
+                      key={item.id}
+                      initial={false}
+                      animate={{
+                        left: `${((index + 0.5) / values.length) * 100}%`,
+                        y:
+                          step.status === "swap" &&
+                          !waitingForSwap &&
+                          active &&
+                          !reducedMotion
+                            ? [0, index === step.pair ? -15 : 15, 0]
+                            : 0,
+                      }}
+                      transition={{ duration, ease: "easeInOut" }}
+                      className="absolute bottom-14 flex w-14 -translate-x-1/2 flex-col items-center"
+                      aria-label={`Index ${index}, value ${item.value}${active ? ", current pair" : ""}${sorted ? ", final position" : ""}`}
+                    >
+                      <div className="mb-2 h-5 text-xs">
+                        {sorted ? (
+                          <Check size={15} aria-label="Final position" />
+                        ) : active ? (
+                          index === step.pair ? (
+                            "left"
+                          ) : (
+                            "right"
+                          )
+                        ) : (
+                          ""
+                        )}
+                      </div>
+                      <motion.div
+                        initial={false}
+                        animate={{ height }}
+                        transition={{ duration }}
+                        className={`flex w-14 items-end justify-center rounded-lg border pb-3 font-mono text-lg font-semibold ${active ? "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-black" : sorted ? "border-neutral-500 bg-neutral-200 dark:bg-neutral-800" : "border-neutral-300 bg-white dark:border-neutral-700 dark:bg-neutral-900"}`}
+                      >
+                        {item.value}
+                        {showIdentity && (
+                          <span className="ml-1 text-[10px]">#{item.id}</span>
+                        )}
+                      </motion.div>
+                    </motion.div>
+                  );
+                })}
                 <div
-                  className="absolute bottom-0 h-5 border-t-2 border-neutral-500 text-center text-[10px]"
+                  className="absolute inset-x-0 bottom-7 grid h-4 items-center"
                   style={{
-                    left: `${(step.sortedFrom / values.length) * 100}%`,
-                    right: 0,
+                    gridTemplateColumns: `repeat(${values.length}, minmax(0, 1fr))`,
                   }}
                 >
-                  Finished ✓
-                </div>
-              )}
-              {visibleItems.map((item, index) => {
-                const active =
-                  step.pair !== null &&
-                  (index === step.pair || index === step.pair + 1);
-                const sorted = index >= step.sortedFrom;
-                const height =
-                  55 +
-                  (maximum === minimum
-                    ? 0.5
-                    : (item.value - minimum) / (maximum - minimum)) *
-                    65;
-                return (
-                  <motion.div
-                    key={item.id}
-                    initial={false}
-                    animate={{
-                      left: `${((index + 0.5) / values.length) * 100}%`,
-                      y:
-                        step.status === "swap" &&
-                        !waitingForSwap &&
-                        active &&
-                        !reducedMotion
-                          ? [0, index === step.pair ? -15 : 15, 0]
-                          : 0,
-                    }}
-                    transition={{ duration, ease: "easeInOut" }}
-                    className="absolute bottom-14 flex w-14 -translate-x-1/2 flex-col items-center"
-                    aria-label={`Index ${index}, value ${item.value}${active ? ", current pair" : ""}${sorted ? ", final position" : ""}`}
-                  >
-                    <div className="mb-2 h-5 text-xs">
-                      {sorted ? (
-                        <Check size={15} aria-label="Final position" />
-                      ) : active ? (
-                        index === step.pair ? (
-                          "left"
-                        ) : (
-                          "right"
-                        )
-                      ) : (
-                        ""
-                      )}
-                    </div>
-                    <motion.div
-                      initial={false}
-                      animate={{ height }}
-                      transition={{ duration }}
-                      className={`flex w-14 items-end justify-center rounded-lg border pb-3 font-mono text-lg font-semibold ${active ? "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-black" : sorted ? "border-neutral-500 bg-neutral-200 dark:bg-neutral-800" : "border-neutral-300 bg-white dark:border-neutral-700 dark:bg-neutral-900"}`}
+                  {step.items.map((_, index) => (
+                    <span
+                      key={index}
+                      className="text-center font-mono text-xs text-neutral-500 dark:text-neutral-400"
                     >
-                      {item.value}
-                      {showIdentity && (
-                        <span className="ml-1 text-[10px]">#{item.id}</span>
-                      )}
-                    </motion.div>
-                  </motion.div>
-                );
-              })}
-              <div
-                className="absolute inset-x-0 bottom-7 grid h-4 items-center"
-                style={{
-                  gridTemplateColumns: `repeat(${values.length}, minmax(0, 1fr))`,
-                }}
-              >
-                {step.items.map((_, index) => (
-                  <span
-                    key={index}
-                    className="text-center font-mono text-xs text-neutral-500 dark:text-neutral-400"
-                  >
-                    i: {index}
-                  </span>
-                ))}
+                      i: {index}
+                    </span>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
-        </div>
-        <div className="mt-3 border-t border-black/10 px-4 py-3 dark:border-white/10">
-          <p className="mb-2 text-xs text-neutral-600 dark:text-neutral-400">
-            Use Next for one action, or Play to watch. Drag the timeline to
-            preview silently.{narration ? " Voice stays at normal speed." : ""}
-          </p>
-          <label
-            htmlFor="bubble-timeline"
-            className="mb-1 block text-xs text-neutral-500 dark:text-neutral-400"
-          >
-            Step {cursor + 1} of {steps.length} · {phases[step.status]}
-          </label>
-          <input
-            id="bubble-timeline"
-            type="range"
-            min={0}
-            max={steps.length - 1}
-            value={cursor}
-            onChange={(event) => jump(Number(event.target.value), false)}
-            aria-valuetext={step.title}
-            className="mb-3 block w-full accent-neutral-700"
-          />
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={reset} className={button}>
-              <RotateCcw size={15} />
-              Restart
-            </button>
-            <button
-              type="button"
-              disabled={cursor === 0}
-              onClick={() => jump(cursor - 1)}
-              className={button}
+          <div className="mt-3 border-t border-black/10 px-4 py-3 dark:border-white/10">
+            <p className="mb-2 text-xs text-neutral-600 dark:text-neutral-400">
+              Use Next for one action, or Play to watch. Drag the timeline to
+              preview silently.
+              {narration ? " Voice stays at normal speed." : ""}
+            </p>
+            <label
+              htmlFor="bubble-timeline"
+              className="mb-1 block text-xs text-neutral-500 dark:text-neutral-400"
             >
-              <ChevronLeft size={15} />
-              Back
-            </button>
-            <button
-              type="button"
-              className={button}
-              onClick={() => {
-                stop();
-                speechRequested.current = !playing && narration;
-                setManualSpeech(false);
-                if (finished && !playing) setCursor(0);
-                setPlaying(!playing);
-              }}
-            >
-              {playing ? <Pause size={15} /> : <Play size={15} />}
-              {playing ? "Pause" : finished ? "Replay" : "Play"}
-            </button>
-            <button
-              type="button"
-              disabled={finished}
-              onClick={() => jump(cursor + 1)}
-              className={primary}
-            >
-              Next:{" "}
-              {steps[cursor + 1]
-                ? phases[steps[cursor + 1].status]
-                : "Complete"}
-              <ChevronRight size={15} />
-            </button>
-            <button
-              type="button"
-              disabled={!canSpeak}
-              aria-pressed={narration}
-              onClick={() => {
-                stop();
-                setPlaying(false);
-                setManualSpeech(false);
-                setSpeechError("");
-                setNarration(!narration);
-              }}
-              className={button}
-            >
-              {narration ? <Volume2 size={15} /> : <VolumeX size={15} />}
-              Narration: {narration ? "on" : "off"}
-            </button>
-            <label className="ml-auto flex items-center gap-2 text-xs">
-              Animation speed
-              <select
-                value={speed}
-                onChange={(event) => setSpeed(Number(event.target.value))}
-                className="h-10 rounded-lg border border-black/15 bg-white px-2 dark:border-white/15 dark:bg-neutral-900"
-              >
-                {[0.5, 1, 2, 3].map((value) => (
-                  <option key={value} value={value}>
-                    {value}×
-                  </option>
-                ))}
-              </select>
+              Step {cursor + 1} of {steps.length} · {phases[step.status]}
             </label>
+            <input
+              id="bubble-timeline"
+              type="range"
+              min={0}
+              max={steps.length - 1}
+              value={cursor}
+              onChange={(event) => jump(Number(event.target.value), false)}
+              aria-valuetext={step.title}
+              className="mb-3 block w-full accent-neutral-700"
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={reset} className={button}>
+                <RotateCcw size={15} />
+                Restart
+              </button>
+              <button
+                type="button"
+                disabled={cursor === 0}
+                onClick={() => jump(cursor - 1)}
+                className={button}
+              >
+                <ChevronLeft size={15} />
+                Back
+              </button>
+              <button
+                type="button"
+                className={button}
+                onClick={() => {
+                  stop();
+                  speechRequested.current = !playing && narration;
+                  setManualSpeech(false);
+                  if (finished && !playing) setCursor(0);
+                  setPlaying(!playing);
+                }}
+              >
+                {playing ? <Pause size={15} /> : <Play size={15} />}
+                {playing ? "Pause" : finished ? "Replay" : "Play"}
+              </button>
+              <button
+                type="button"
+                disabled={finished}
+                onClick={() => jump(cursor + 1)}
+                className={primary}
+              >
+                Next:{" "}
+                {steps[cursor + 1]
+                  ? phases[steps[cursor + 1].status]
+                  : "Complete"}
+                <ChevronRight size={15} />
+              </button>
+              <button
+                type="button"
+                disabled={!canSpeak}
+                aria-pressed={narration}
+                onClick={() => {
+                  stop();
+                  setPlaying(false);
+                  setManualSpeech(false);
+                  setSpeechError("");
+                  setNarration(!narration);
+                }}
+                className={button}
+              >
+                {narration ? <Volume2 size={15} /> : <VolumeX size={15} />}
+                Narration: {narration ? "on" : "off"}
+              </button>
+              <label className="ml-auto flex items-center gap-2 text-xs">
+                Animation speed
+                <select
+                  value={speed}
+                  onChange={(event) => setSpeed(Number(event.target.value))}
+                  className="h-10 rounded-lg border border-black/15 bg-white px-2 dark:border-white/15 dark:bg-neutral-900"
+                >
+                  {[0.5, 1, 2, 3].map((value) => (
+                    <option key={value} value={value}>
+                      {value}×
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            {speechError && (
+              <p
+                role="alert"
+                className="mt-3 text-xs text-neutral-600 dark:text-neutral-400"
+              >
+                {speechError}
+              </p>
+            )}
+            {!canSpeak && (
+              <p className="mt-3 text-xs text-neutral-500">
+                Voice is unavailable in this browser. Follow the explanations
+                above.
+              </p>
+            )}
           </div>
-          {speechError && (
-            <p
-              role="alert"
-              className="mt-3 text-xs text-neutral-600 dark:text-neutral-400"
+        </section>
+        {finished && (
+          <div className="rounded-lg border border-black/10 p-4 text-sm dark:border-white/10">
+            <p>
+              {values.length} items: {step.comparisons} comparisons and{" "}
+              {step.swaps} swaps.{" "}
+              {"Bubble sort checks neighbors and swaps as it goes."}
+            </p>
+            <Link
+              className="mt-2 inline-block underline underline-offset-4"
+              href={{
+                pathname: "/dsa/visualizations/selection-sort",
+                query: { input: values.join(",") },
+              }}
             >
-              {speechError}
-            </p>
-          )}
-          {!canSpeak && (
-            <p className="mt-3 text-xs text-neutral-500">
-              Voice is unavailable in this browser. Follow the explanations
-              above.
-            </p>
-          )}
-        </div>
-      </section>
-      {finished && (
-        <div className="rounded-lg border border-black/10 p-4 text-sm dark:border-white/10">
-          <p>
-            {values.length} items: {step.comparisons} comparisons and{" "}
-            {step.swaps} swaps.{" "}
-            {"Bubble sort checks neighbors and swaps as it goes."}
-          </p>
-          <Link
-            className="mt-2 inline-block underline underline-offset-4"
-            href={{
-              pathname: "/dsa/visualizations/selection-sort",
-              query: { input: values.join(",") },
-            }}
-          >
-            Try the same numbers in Selection sort →
-          </Link>
-          <Link
-            className="mt-2 ml-4 inline-block underline underline-offset-4"
-            href={{
-              pathname: "/dsa/visualizations/insertion-sort",
-              query: { input: values.join(",") },
-            }}
-          >
-            Try the same numbers in Insertion sort →
-          </Link>
-        </div>
-      )}
+              Try the same numbers in Selection sort →
+            </Link>
+            <Link
+              className="mt-2 ml-4 inline-block underline underline-offset-4"
+              href={{
+                pathname: "/dsa/visualizations/insertion-sort",
+                query: { input: values.join(",") },
+              }}
+            >
+              Try the same numbers in Insertion sort →
+            </Link>
+          </div>
+        )}
+      </div>
       <section
         aria-label="Bubble sort Python code"
-        className="overflow-hidden rounded-xl border border-black/10 bg-white dark:border-white/10 dark:bg-[#111]"
+        className={visualizationCodePanelClassName}
       >
         <div className="flex justify-between border-b border-black/10 px-5 py-4 text-sm dark:border-white/10">
           <h2 className="font-medium">Follow the logic</h2>
