@@ -101,8 +101,8 @@ ENABLE_STAGING_ANALYTICS=false
 ### Validation rules
 
 - `APP_ENV` accepts only `development`, `staging`, or `production`.
-- `FEATURE_QUIZZES` and `ENABLE_STAGING_ANALYTICS` accept only `true` or
-  `false`.
+- `FEATURE_QUIZZES`, `FEATURE_AI_PRACTICE`, and `ENABLE_STAGING_ANALYTICS`
+  accept only `true` or `false`.
 - Missing values use safe development defaults.
 - Server-only secrets must never use the `NEXT_PUBLIC_` prefix.
 - Environment files and credentials must not be committed.
@@ -112,6 +112,23 @@ Changes to these variables require a redeployment because the current applicatio
 ## Feature flags
 
 Typed environment variables are parsed in `lib/env.ts`. Server-only flags are exposed through `lib/feature-flags.ts`.
+
+### AI practice rollout
+
+AI practice is served at `/ai-practice`. Its `POST /api/ai-practice/feedback`
+route calls Groq from the same Next.js deployment. Set `FEATURE_AI_PRACTICE=true`
+and a server-side `GROQ_API_KEY` in `.env.local` for local testing. The flag
+defaults to `false` and controls the page, interview hub link, and API route.
+
+1. Add those variables to the staging project's **Production** environment and
+   redeploy. Verify that the first answer returns feedback and a follow-up, then
+   submit a follow-up answer and check that it returns its own feedback.
+2. Before enabling on the public site, add a per-IP Vercel Firewall rate limit
+   for `POST /api/ai-practice/feedback` (for example, 10 requests per minute).
+   Configure this in the [Vercel Firewall dashboard](https://vercel.com/docs/vercel-firewall/vercel-waf/custom-rules).
+3. Add the variables to the production project's **Production** environment and
+   deploy through the normal `main` release. Smoke-test `/ai-practice` on the
+   production domain.
 
 ### Quiz rollout
 

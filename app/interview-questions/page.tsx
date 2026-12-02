@@ -10,6 +10,7 @@ import { javascriptInterviewQuestions } from "@/content/interview-questions/java
 import { operatingSystemInterviewQuestions } from "@/content/interview-questions/operating-systems";
 import { oopInterviewQuestions } from "@/content/interview-questions/oop";
 import { reactInterviewQuestions } from "@/content/interview-questions/react";
+import { featureFlags } from "@/lib/feature-flags";
 import {
   ArrowRight,
   Boxes,
@@ -154,6 +155,15 @@ export default function InterviewQuestionsPage() {
                 Choose a topic, explain each answer aloud, and check what you
                 missed.
               </p>
+              {featureFlags.aiPractice && (
+                <Link
+                  href="/ai-practice"
+                  className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-lg border border-black/15 px-4 text-sm font-semibold hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-white/15 dark:hover:bg-white/10"
+                >
+                  Try AI interview practice{" "}
+                  <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+              )}
             </div>
 
             <InterviewOverviewAnimation />

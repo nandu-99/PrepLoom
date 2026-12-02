@@ -38,6 +38,10 @@ export const env = Object.freeze({
   }),
   features: Object.freeze({
     quizzes: readBooleanFlag("FEATURE_QUIZZES", process.env.FEATURE_QUIZZES),
+    aiPractice: readBooleanFlag(
+      "FEATURE_AI_PRACTICE",
+      process.env.FEATURE_AI_PRACTICE,
+    ),
   }),
 });
 
