@@ -7,6 +7,7 @@ export const dsaVisualizationGroups = [
         title: "Binary search",
         href: "/dsa/visualizations/binary-search",
       },
+      { title: "Linear search", href: "/dsa/visualizations/linear-search" },
     ],
   },
   {
@@ -16,6 +17,24 @@ export const dsaVisualizationGroups = [
       { title: "Selection sort", href: "/dsa/visualizations/selection-sort" },
       { title: "Insertion sort", href: "/dsa/visualizations/insertion-sort" },
       { title: "Merge sort", href: "/dsa/visualizations/merge-sort" },
+      { title: "Quick sort", href: "/dsa/visualizations/quick-sort" },
+    ],
+  },
+  {
+    title: "Graphs",
+    lessons: [
+      {
+        title: "Breadth-first search",
+        href: "/dsa/visualizations/breadth-first-search",
+      },
+      {
+        title: "Depth-first search",
+        href: "/dsa/visualizations/depth-first-search",
+      },
+      {
+        title: "Dijkstra’s shortest path",
+        href: "/dsa/visualizations/dijkstra",
+      },
     ],
   },
 ];
